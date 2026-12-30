@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0f0f0f;
+    color: #f0f0f0;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: #fff;
+  }
+  .subtitle { color: #888; font-size: 0.9rem; margin-bottom: 2rem; }
+  .card {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: #888;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    color: #f0f0f0;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: #f5a623; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.7rem 1.4rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #f5a623; color: #000; }
+  .btn-secondary { background: #2a2a2a; color: #f0f0f0; border: 1px solid #333; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
+
+  .status {
+    font-size: 0.85rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 6px;
+    margin-top: 0.8rem;
+    display: none;
+  }
+  .status.error { background: #2a1010; color: #f87171; border: 1px solid #4a1a1a; display: block; }
+  .status.info { background: #102a10; color: #86efac; border: 1px solid #1a4a1a; display: block; }
+
+  .qr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .qr-item {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+  }
+  .qr-item .qr-canvas {
+    background: white;
+    border-radius: 6px;
+    padding: 8px;
+    display: inline-block;
+    margin-bottom: 0.75rem;
+  }
+  .qr-item .qr-canvas canvas, .qr-item .qr-canvas img { width: 140px; height: 140px; }
+  .qr-item .qr-code-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #f5a623;
+    margin-bottom: 0.2rem;
+    word-break: break-all;
+  }
+  .qr-item .qr-label {
+    font-size: 0.75rem;
+    color: #888;
+    margin-bottom: 0.75rem;
+    word-break: break-all;
+  }
+  .qr-item .btn-dl {
+    font-size: 0.78rem;
+    padding: 0.4rem 0.9rem;
+    background: #2a2a2a;
+    color: #f0f0f0;
+    border: 1px solid #333;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .qr-item .btn-dl:hover { background: #333; }
+
+  .empty { text-align: center; color: #555; padding: 2rem; font-size: 0.9rem; }
+  .section-title {
+    font-size: 0.8rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.8rem;
+  }
+  .dl-all-row { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Dynamic QR Generator</h1>
+  <p class="subtitle">Nhập Google Sheet CSV URL → tự động tạo QR cho từng sản phẩm</p>
+
+  <div class="card">
+    <label>Google Sheet CSV URL</label>
+    <input type="text" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vRoCjiUPXEq7HYOPwUQhJ7CL__MbrdoJP1I9myIZhQ3qP1SIxH9ypdmA6X8LrAFGyORJU2xc7zdli48/pub?gid=0&amp;single=true&amp;output=csv" />
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="loadSheet()">Tải Sheet</button>
+      <button class="btn btn-secondary" onclick="clearAll()">Xóa</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <div class="dl-all-row">
+      <button class="btn btn-secondary" onclick="downloadAll()" id="btnDlAll">Tải tất cả</button>
+    </div>
+    <div class="section-title" id="resultTitle"></div>
+    <div class="qr-grid" id="qrGrid"></div>
+  </div>
+</div>
+
+<script>
+const VERCEL_BASE = window.location.origin + '/r';
+
+function showStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status ' + type;
+}
+
+function clearAll() {
+  document.getElementById('sheetUrl').value = '';
+  document.getElementById('status').className = 'status';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('qrGrid').innerHTML = '';
+}
+
+// Đọc đúng dấu phẩy, ngoặc kép và xuống dòng trong ô (giống hàm trong api/r/[code].js)
+function parseCsv(text) {
+  const rows = [[]];
+  for (const m of text.matchAll(/(?:"((?:[^"]|"")*)"|([^,\r\n]*))(,|\r?\n|$)/g)) {
+    rows.at(-1).push((m[1]?.replaceAll('""', '"') ?? m[2]).trim());
+    if (m[3] !== ',') rows.push([]);
+  }
+  return rows;
+}
+
+async function loadSheet() {
+  const url = document.getElementById('sheetUrl').value.trim();
+  if (!url) { showStatus('Vui lòng nhập URL Sheet', 'error'); return; }
+
+  showStatus('Đang tải dữ liệu...', 'info');
+  document.getElementById('resultCard').style.display = 'none';
+
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('Không tải được Sheet (HTTP ' + resp.status + ')');
+    const text = await resp.text();
+    const rows = parseCsv(text.replace(/^\uFEFF/, '').trim());
+
+    if (rows.length < 2) throw new Error('Sheet trống hoặc không có data');
+
+    const data = rows.slice(1).filter(r => r[0]?.trim());
+    if (data.length === 0) throw new Error('Không có code nào trong Sheet');
+
+    showStatus('Đã tải ' + data.length + ' mục — đang tạo QR...', 'info');
+    renderQRCodes(data);
+
+  } catch (e) {
+    showStatus('Lỗi: ' + e.message, 'error');
+  }
+}
+
+function renderQRCodes(data) {
+  const grid = document.getElementById('qrGrid');
+  grid.innerHTML = '';
+
+  data.forEach((row, i) => {
+    const code = row[0]?.trim() || '';
+    const label = row[2]?.trim() || row[1]?.trim() || '';
+    const qrUrl = VERCEL_BASE + '/' + code;
+
+    const item = document.createElement('div');
+    item.className = 'qr-item';
+    item.innerHTML = `
+      <div class="qr-canvas" id="qr-wrap-${i}"></div>
+      <div class="qr-code-label">${code}</div>
+      <div class="qr-label">${label}</div>
+      <button class="btn-dl" onclick="downloadQR(${i}, '${code}')">Tải PNG</button>
+    `;
+    grid.appendChild(item);
+
+    new QRCode(document.getElementById('qr-wrap-' + i), {
+      text: qrUrl,
+      width: 600,  // đủ nét để in, CSS thu nhỏ còn 140px khi hiển thị
+      height: 600,
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  });
+
+  document.getElementById('resultTitle').textContent = data.length + ' QR codes';
+  document.getElementById('resultCard').style.display = 'block';
+  showStatus('Tạo xong ' + data.length + ' QR codes!', 'info');
+}
+
+// Thêm viền trắng quanh QR (cần có để máy quét nhận ra mã khi in)
+function toPng(qrCanvas) {
+  const pad = 100;
+  const out = document.createElement('canvas');
+  out.width = out.height = qrCanvas.width + pad * 2;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(qrCanvas, pad, pad);
+  return out.toDataURL('image/png');
+}
+
+function downloadQR(index, code) {
+  const wrap = document.getElementById('qr-wrap-' + index);
+  const canvas = wrap.querySelector('canvas');
+  if (!canvas) { alert('Chưa render xong, thử lại'); return; }
+  const link = document.createElement('a');
+  link.download = code + '.png';
+  link.href = toPng(canvas);
+  link.click();
+}
+
+function downloadAll() {
+  const wraps = document.querySelectorAll('[id^="qr-wrap-"]');
+  wraps.forEach((wrap, i) => {
+    const codeLabel = wrap.closest('.qr-item')?.querySelector('.qr-code-label')?.textContent || ('qr_' + i);
+    const canvas = wrap.querySelector('canvas');
+    if (!canvas) return;
+    setTimeout(() => {
+      const link = document.createElement('a');
+      link.download = codeLabel + '.png';
+      link.href = toPng(canvas);
+      link.click();
+    }, i * 300);
+  });
+}
+</script>
+</body>
+</html>
