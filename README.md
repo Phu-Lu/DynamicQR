@@ -5,11 +5,10 @@ QR code tĩnh → redirect URL động — đổi link không cần in lại QR.
 ## Cấu trúc
 
 ```
-dynamic-qr/
+DynamicQR/
 ├── api/r/[code].js      # Vercel serverless function
+├── public/index.html    # Trang tạo QR code PNG
 ├── vercel.json          # Routing config
-├── scripts/
-│   └── generate_qr.py  # Tạo QR code PNG
 └── README.md
 ```
 
@@ -37,42 +36,21 @@ dynamic-qr/
 
 ## Bước 2 — Deploy lên Vercel
 
-```bash
-# Cài Vercel CLI
-npm i -g vercel
+1. Vào Vercel → import repo GitHub này
+2. Settings → Environment Variables → thêm `SHEET_CSV_URL` = URL CSV từ Google Sheet
+3. Redeploy một lần để nhận biến môi trường
 
-# Vào thư mục project
-cd dynamic-qr
-
-# Deploy
-vercel
-
-# Set environment variable
-vercel env add SHEET_CSV_URL
-# Paste URL CSV từ Google Sheet vào
-```
-
-Sau deploy mày có URL kiểu: `https://your-app.vercel.app`
+Từ đó mỗi lần push lên `main` là Vercel tự deploy. URL có dạng: `https://your-app.vercel.app`
 
 ---
 
 ## Bước 3 — Tạo QR codes
 
-```bash
-cd scripts
+1. Mở `https://your-app.vercel.app` (link production, vì trang này ghi địa chỉ đang mở vào QR)
+2. Kiểm tra URL Sheet đã điền sẵn → bấm **Tải Sheet**
+3. Tải PNG từng cái hoặc **Tải tất cả**
 
-# Cài thư viện
-pip install qrcode pillow requests
-
-# Sửa 2 dòng config trong generate_qr.py:
-# SHEET_CSV_URL = "https://docs.google.com/..."  ← URL CSV của mày
-# VERCEL_BASE_URL = "https://your-app.vercel.app/r"  ← URL Vercel của mày
-
-# Chạy
-python generate_qr.py
-```
-
-QR PNG sẽ xuất ra thư mục `qr_output/`
+URL Sheet điền sẵn nằm ở ô `sheetUrl` trong `public/index.html`.
 
 ---
 
