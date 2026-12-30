@@ -26,7 +26,7 @@ QR code tĩnh → redirect URL động — đổi link không cần in lại QR.
 **Quy tắc**
 
 - `code`: viết liền, không dấu, không trùng. Phân biệt chữ hoa và thường. **In tem rồi thì đừng đổi.**
-- `url`: phải có `https://` ở đầu.
+- `url`: dán bằng **Ctrl + Shift + V**, ô phải hiện nguyên chữ `https://...`. Dán thường thì Google Sheet có thể đổi link thành tiêu đề trang, và app không đọc được link nữa.
 - Giữ nguyên tên các cột, và để `code`, `url`, `label` là 3 cột đầu theo đúng thứ tự.
 - Giữ viền trắng quanh QR, in thử một tem trước khi in nhiều.
 - Sheet là public: đừng ghi giá trị tài sản, số serial, chỗ cất đồ quý.
@@ -36,7 +36,8 @@ QR code tĩnh → redirect URL động — đổi link không cần in lại QR.
 | Thấy gì | Làm gì |
 |---|---|
 | "QR code không hợp lệ" | Kiểm tra `code` trong Sheet, hoặc chờ thêm vài phút |
-| "Link (thiếu https://)" | Thêm `https://` vào cột `url` |
+| "Link thiếu https://" | Thêm `https://` vào cột `url` |
+| "Cột url ... không phải link" | Xóa ô `url`, dán lại link bằng Ctrl + Shift + V |
 | "Hệ thống tạm gián đoạn" | Thử lại sau. Nếu vẫn bị, kiểm tra Sheet còn Publish to web dạng CSV không |
 
 **Sửa code:** commit rồi `git push`, Vercel tự deploy.

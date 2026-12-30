@@ -18,11 +18,15 @@ export default async function handler(req, res) {
     if (/^https?:\/\//i.test(item.url ?? "")) {
       return res.redirect(302, item.url);
     }
+    // Google Sheet hay tự đổi link vừa dán thành tiêu đề trang, CSV chỉ còn chữ
+    const urlError = /^[^\s]+\.[^\s]+$/.test(item.url ?? "")
+      ? "⚠️ Link thiếu https://"
+      : "⚠️ Cột url trong Sheet đang là chữ, không phải link. Dán lại bằng Ctrl+Shift+V";
     return sendPage(res, 200, item.label || code, [
       ["Code", code],
       ["Vị trí", item.location],
       ["Ghi chú", item.note],
-      ["Link (thiếu https://)", item.url],
+      [urlError, item.url],
     ]);
   } catch (err) {
     console.error("SHEET_ERROR", err);
